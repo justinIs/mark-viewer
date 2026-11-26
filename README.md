@@ -51,7 +51,7 @@ Markdown and folder pages show a file tree on the left:
 - **Root** - opening a folder makes it the root. Opening a file directly uses the nearest git repository above it, or the file's own folder if there isn't one. Use the ↑ button to move the root up a level.
 - **Navigation** - click a name to open it, or the chevron to expand a folder in place. The tree, root and expanded folders are remembered per tab as you navigate.
 - **Layout** - drag the sidebar's right edge to resize it, or hide it with the panel button. Both are remembered.
-- Dotfiles are hidden in the tree (they're still shown in the folder view).
+- **Hidden files** - dotfiles are hidden in the tree by default. Toggle them with the eye button in the sidebar header or `Cmd+Shift+.` / `Ctrl+Shift+.`; the setting is remembered and applies to all tabs. Shown dotfiles are dimmed, and `.git` always stays hidden. A dot folder containing the page you're viewing is always shown, so you never lose your place. The folder view always lists dotfiles.
 
 ### Code viewer
 

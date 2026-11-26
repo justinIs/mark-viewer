@@ -105,6 +105,10 @@ body.mv-sidebar-open .mv-sidebar {
   background: var(--mv-row-hover);
 }
 
+.mv-sidebar-button[aria-pressed="true"] {
+  color: var(--mv-row-current-text);
+}
+
 .mv-sidebar-button:disabled {
   opacity: 0.35;
   cursor: default;
@@ -232,6 +236,11 @@ button.mv-tree-twisty:hover {
   color: var(--mv-muted);
 }
 
+.mv-tree-hidden:not(.mv-tree-current) .mv-tree-link {
+  color: var(--mv-muted);
+  opacity: 0.75;
+}
+
 .mv-tree-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -343,9 +352,6 @@ button.mv-tree-twisty:hover {
 
 .mv-listing-hidden {
   color: var(--mv-muted);
-}
-
-.mv-listing-hidden {
   opacity: 0.75;
 }
 

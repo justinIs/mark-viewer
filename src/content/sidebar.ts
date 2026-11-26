@@ -10,20 +10,25 @@ import {
   type DirEntry,
   type NavState,
 } from "./fs";
-import { icon } from "./icons";
+import { icon, type IconName } from "./icons";
 
 const PREFS_KEY = "mv-sidebar";
 const MIN_WIDTH = 180;
 const MAX_WIDTH = 600;
 // How far above a file to look for a .git directory when picking the root
 const MAX_REPO_DEPTH = 10;
+const SHORTCUT_LABEL = navigator.platform.startsWith("Mac")
+  ? "⌘⇧."
+  : "Ctrl+Shift+.";
 
 interface SidebarPrefs {
   open: boolean;
   width: number;
+  /** Show dotfiles in the tree */
+  showHidden: boolean;
 }
 
-const prefs: SidebarPrefs = { open: true, width: 280 };
+const prefs: SidebarPrefs = { open: true, width: 280, showHidden: false };
 
 const current = pageUrl();
 let root = "";
@@ -32,6 +37,9 @@ const expanded = new Set<string>();
 let treeEl: HTMLElement;
 let titleEl: HTMLAnchorElement;
 let upButton: HTMLButtonElement;
+let hiddenButton: HTMLButtonElement;
+// Bumped on every tree render so a slow, stale render doesn't win
+let renderGeneration = 0;
 
 function currentDir(): string {
   return current.endsWith("/") ? current : (parentDir(current) ?? current);
@@ -85,6 +93,18 @@ function saveNavState(): void {
 
 // --- Tree rendering ---------------------------------------------------------
 
+function isDotfile(entry: DirEntry): boolean {
+  return entry.name.startsWith(".");
+}
+
+function isVisible(dirUrl: string, entry: DirEntry): boolean {
+  const url = entryUrl(dirUrl, entry);
+  // Never hide the page being viewed, or the folders leading to it
+  if (url === current || (entry.isDir && current.startsWith(url))) return true;
+  if (entry.name === ".git") return false;
+  return prefs.showHidden || !isDotfile(entry);
+}
+
 function treeMessage(text: string, depth: number): HTMLLIElement {
   const li = document.createElement("li");
   li.className = "mv-tree-message";
@@ -109,7 +129,7 @@ async function renderChildren(
     return ul;
   }
 
-  const visible = sortEntries(entries.filter((e) => !e.name.startsWith(".")));
+  const visible = sortEntries(entries.filter((e) => isVisible(dirUrl, e)));
   if (visible.length === 0) {
     ul.append(treeMessage("Empty", depth));
     return ul;
@@ -136,6 +156,7 @@ async function renderItem(
   const row = document.createElement("div");
   row.className = "mv-tree-row";
   row.style.setProperty("--depth", String(depth));
+  if (isDotfile(entry)) row.classList.add("mv-tree-hidden");
 
   const link = document.createElement("a");
   link.className = "mv-tree-link";
@@ -215,8 +236,10 @@ async function renderTree(): Promise<void> {
   titleEl.title = displayPath(root);
   upButton.disabled = parentDir(root) === null;
 
-  const scrollTop = treeEl.scrollTop;
+  const generation = ++renderGeneration;
   const tree = await renderChildren(root, 0);
+  if (generation !== renderGeneration) return;
+  const scrollTop = treeEl.scrollTop;
   treeEl.replaceChildren(tree);
   treeEl.scrollTop = scrollTop;
 }
@@ -249,6 +272,35 @@ function applyPrefs(): void {
 
 function savePrefs(): void {
   chrome.storage.local.set({ [PREFS_KEY]: prefs });
+}
+
+function updateHiddenButton(): void {
+  hiddenButton.replaceChildren(
+    icon(prefs.showHidden ? "eye" : "eye-off"),
+  );
+  hiddenButton.setAttribute("aria-pressed", String(prefs.showHidden));
+  hiddenButton.title = `${prefs.showHidden ? "Hide" : "Show"} hidden files (${SHORTCUT_LABEL})`;
+}
+
+function applyShowHidden(showHidden: boolean): void {
+  if (prefs.showHidden === showHidden) return;
+  prefs.showHidden = showHidden;
+  updateHiddenButton();
+  if (root) void renderTree();
+}
+
+function toggleShowHidden(): void {
+  applyShowHidden(!prefs.showHidden);
+  savePrefs();
+}
+
+function isHiddenShortcut(event: KeyboardEvent): boolean {
+  return (
+    (event.ctrlKey || event.metaKey) &&
+    event.shiftKey &&
+    !event.altKey &&
+    event.code === "Period"
+  );
 }
 
 function setOpen(open: boolean): void {
@@ -289,7 +341,7 @@ function createResizeHandle(): HTMLElement {
 
 function iconButton(
   className: string,
-  iconName: "up" | "sidebar",
+  iconName: IconName,
   label: string,
   onClick: () => void,
 ): HTMLButtonElement {
@@ -324,7 +376,14 @@ export function initSidebar(): void {
     "Hide sidebar",
     () => setOpen(false),
   );
-  header.append(titleEl, upButton, closeButton);
+  hiddenButton = iconButton(
+    "mv-sidebar-button",
+    "eye-off",
+    "Show hidden files",
+    toggleShowHidden,
+  );
+  updateHiddenButton();
+  header.append(titleEl, hiddenButton, upButton, closeButton);
 
   treeEl = document.createElement("div");
   treeEl.className = "mv-tree";
@@ -341,15 +400,26 @@ export function initSidebar(): void {
   document.body.append(sidebar, openButton);
   applyPrefs();
 
-  chrome.storage.local.get(PREFS_KEY).then((items) => {
-    const stored = items[PREFS_KEY] as Partial<SidebarPrefs> | undefined;
-    if (typeof stored?.open === "boolean") prefs.open = stored.open;
-    if (typeof stored?.width === "number") prefs.width = stored.width;
-    applyPrefs();
-  });
+  const prefsLoaded = chrome.storage.local
+    .get(PREFS_KEY)
+    .then((items) => {
+      const stored = items[PREFS_KEY] as Partial<SidebarPrefs> | undefined;
+      if (typeof stored?.open === "boolean") prefs.open = stored.open;
+      if (typeof stored?.width === "number") prefs.width = stored.width;
+      if (typeof stored?.showHidden === "boolean") {
+        prefs.showHidden = stored.showHidden;
+      }
+      applyPrefs();
+      updateHiddenButton();
+    })
+    .catch(() => {});
 
   void (async () => {
-    const saved = await getNavState().catch(() => null);
+    // The tree's contents depend on showHidden, so wait for it
+    const [saved] = await Promise.all([
+      getNavState().catch(() => null),
+      prefsLoaded,
+    ]);
     root = await resolveRoot(saved);
     if (saved?.root === root) {
       for (const url of saved.expanded) expanded.add(url);
@@ -363,5 +433,22 @@ export function initSidebar(): void {
   // Pick up files added or removed while the tab was in the background
   window.addEventListener("focus", () => {
     if (root) void renderTree();
+  });
+
+  window.addEventListener("keydown", (event) => {
+    if (!isHiddenShortcut(event)) return;
+    event.preventDefault();
+    toggleShowHidden();
+  });
+
+  // Follow the hidden files setting when another tab changes it
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local") return;
+    const stored = changes[PREFS_KEY]?.newValue as
+      | Partial<SidebarPrefs>
+      | undefined;
+    if (typeof stored?.showHidden === "boolean") {
+      applyShowHidden(stored.showHidden);
+    }
   });
 }
