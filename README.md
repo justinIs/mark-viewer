@@ -46,12 +46,13 @@ The toolbar icon shows an **MD** badge on tabs with active markdown rendering.
 
 ### File tree sidebar
 
-Markdown and folder pages show a file tree on the left:
+Markdown and folder pages show a sidebar on the left. Its header names the file or folder you're viewing; below it, the root folder heads the file tree:
 
-- **Root** - opening a folder makes it the root. Opening a file directly uses the nearest git repository above it, or the file's own folder if there isn't one. Use the ↑ button to move the root up a level.
+- **Root** - opening a folder makes it the root. Opening a file directly uses the nearest git repository above it, or the file's own folder if there isn't one. The root folder's name heads the tree (click it to open the folder); use the ↑ button beside it to move the root up a level.
 - **Navigation** - click a name to open it, or the chevron to expand a folder in place. The tree, root and expanded folders are remembered per tab as you navigate.
+- **Table of contents** - a collapsible **Contents** section sits above the file tree, which collapses too. Contents starts closed; open it to list the page's headings, and with both open they share the sidebar's height (each fits its content when there is room). Click a heading to jump to it; the section you're reading is highlighted as you scroll. On pages without headings, such as folders, Contents stays in place but greyed out, so the sidebar doesn't change shape as you navigate. Which sections are open is remembered across pages and tabs.
 - **Layout** - drag the sidebar's right edge to resize it, or hide it with the panel button. Both are remembered.
-- **Hidden files** - dotfiles are hidden in the tree by default. Toggle them with the eye button in the sidebar header or `Cmd+Shift+.` / `Ctrl+Shift+.`; the setting is remembered and applies to all tabs. Shown dotfiles are dimmed, and `.git` always stays hidden. A dot folder containing the page you're viewing is always shown, so you never lose your place. The folder view always lists dotfiles.
+- **Hidden files** - dotfiles are hidden in the tree by default. Toggle them with the eye button beside the root folder's name or `Cmd+Shift+.` / `Ctrl+Shift+.`; the setting is remembered and applies to all tabs. Shown dotfiles are dimmed, and `.git` always stays hidden. A dot folder containing the page you're viewing is always shown, so you never lose your place. The folder view always lists dotfiles.
 
 ### Code viewer
 

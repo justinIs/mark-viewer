@@ -8,6 +8,7 @@ const ICONS = {
   up: `<path ${STROKE} stroke-width="1.5" d="M8 13V3M4 7l4-4 4 4"/>`,
   sidebar: `<rect ${STROKE} x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path ${STROKE} d="M6 2.75v10.5"/>`,
   eye: `<path ${STROKE} d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z"/><circle ${STROKE} cx="8" cy="8" r="2"/>`,
+  toc: `<path ${STROKE} d="M2.5 4h11M5 8h8.5M5 12h8.5"/>`,
   "eye-off": `<path ${STROKE} d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z"/><circle ${STROKE} cx="8" cy="8" r="2"/><path ${STROKE} d="M2.5 2.5l11 11"/>`,
 } as const;
 

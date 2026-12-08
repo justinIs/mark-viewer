@@ -4,6 +4,7 @@ import { initToggle, toggle, updateRaw } from "./toggle";
 import { initTheme, getTheme, onThemeChange, createThemeSwitch } from "./theme";
 import { initMermaid, runMermaid, rerenderMermaid } from "./mermaid";
 import { initSidebar } from "./sidebar";
+import { updateToc } from "./toc";
 import { setupDirectory } from "./directory";
 import { linkLocalFiles } from "./fs";
 import "../styles/markdown.css";
@@ -51,6 +52,7 @@ function setupMarkdown(): void {
   // The headings didn't exist when Chrome loaded the page, so jump to the
   // #anchor ourselves
   scrollToAnchor(rendered);
+  updateToc(rendered);
 
   // Notify background we're on a markdown page
   chrome.runtime.sendMessage({ type: "markdown-active" });
@@ -67,6 +69,7 @@ function setupMarkdown(): void {
     rendered.innerHTML = renderMarkdown(newContent);
     linkLocalFiles(rendered);
     runMermaid(rendered);
+    updateToc(rendered);
     updateRaw(newContent);
   });
 }

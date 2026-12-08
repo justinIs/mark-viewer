@@ -11,6 +11,8 @@ import {
   type NavState,
 } from "./fs";
 import { icon, type IconName } from "./icons";
+import { Accordion } from "./accordion";
+import { addToc } from "./toc";
 
 const PREFS_KEY = "mv-sidebar";
 const MIN_WIDTH = 180;
@@ -26,16 +28,25 @@ interface SidebarPrefs {
   width: number;
   /** Show dotfiles in the tree */
   showHidden: boolean;
+  /** Which sidebar sections are open */
+  filesOpen: boolean;
+  contentsOpen: boolean;
 }
 
-const prefs: SidebarPrefs = { open: true, width: 280, showHidden: false };
+const prefs: SidebarPrefs = {
+  open: true,
+  width: 280,
+  showHidden: false,
+  filesOpen: true,
+  contentsOpen: false,
+};
 
 const current = pageUrl();
 let root = "";
 const expanded = new Set<string>();
 
 let treeEl: HTMLElement;
-let titleEl: HTMLAnchorElement;
+let rootLink: HTMLAnchorElement;
 let upButton: HTMLButtonElement;
 let hiddenButton: HTMLButtonElement;
 // Bumped on every tree render so a slow, stale render doesn't win
@@ -49,8 +60,9 @@ function displayPath(dirUrl: string): string {
   return decodeURIComponent(new URL(dirUrl).pathname);
 }
 
-function dirName(dirUrl: string): string {
-  const segments = displayPath(dirUrl).split("/").filter(Boolean);
+/** The last segment of a file or directory URL */
+function baseName(url: string): string {
+  const segments = displayPath(url).split("/").filter(Boolean);
   return segments.at(-1) ?? "/";
 }
 
@@ -231,9 +243,9 @@ async function toggleDir(
 }
 
 async function renderTree(): Promise<void> {
-  titleEl.href = root;
-  titleEl.textContent = dirName(root);
-  titleEl.title = displayPath(root);
+  rootLink.href = root;
+  rootLink.textContent = baseName(root);
+  rootLink.title = displayPath(root);
   upButton.disabled = parentDir(root) === null;
 
   const generation = ++renderGeneration;
@@ -357,16 +369,28 @@ function iconButton(
 
 // --- Public -----------------------------------------------------------------
 
-/** Adds the file tree sidebar to the page */
+/**
+ * Adds the sidebar to the page: the file tree, and a table of contents that
+ * markdown pages fill in with updateToc. Other pages show it disabled, so the
+ * sidebar keeps the same shape as you navigate.
+ */
 export function initSidebar(): void {
   const sidebar = document.createElement("nav");
   sidebar.className = "mv-sidebar";
-  sidebar.setAttribute("aria-label", "Files");
+  sidebar.setAttribute("aria-label", "Sidebar");
 
+  // The header names the page being viewed, file or folder
   const header = document.createElement("div");
   header.className = "mv-sidebar-header";
-  titleEl = document.createElement("a");
-  titleEl.className = "mv-sidebar-title";
+  const pageTitle = document.createElement("div");
+  pageTitle.className = "mv-sidebar-title";
+  pageTitle.title = displayPath(current);
+  const pageName = document.createElement("span");
+  pageName.textContent = baseName(current);
+  pageTitle.append(icon(current.endsWith("/") ? "folder" : "file"), pageName);
+
+  rootLink = document.createElement("a");
+  rootLink.className = "mv-root-link";
   upButton = iconButton("mv-sidebar-button", "up", "Show parent folder", () => {
     void goUp();
   });
@@ -383,12 +407,34 @@ export function initSidebar(): void {
     toggleShowHidden,
   );
   updateHiddenButton();
-  header.append(titleEl, hiddenButton, upButton, closeButton);
+  header.append(pageTitle, closeButton);
 
   treeEl = document.createElement("div");
   treeEl.className = "mv-tree";
 
-  sidebar.append(header, treeEl, createResizeHandle());
+  const accordion = new Accordion();
+  const filesSection = accordion.addSection({
+    id: "files",
+    label: "Files",
+    icon: "folder",
+    title: rootLink,
+    actions: [hiddenButton, upButton],
+    body: treeEl,
+    open: prefs.filesOpen,
+    onToggle: (open) => {
+      prefs.filesOpen = open;
+      savePrefs();
+    },
+  });
+  const tocSection = addToc(accordion, {
+    open: prefs.contentsOpen,
+    onToggle: (open) => {
+      prefs.contentsOpen = open;
+      savePrefs();
+    },
+  });
+
+  sidebar.append(header, accordion.element, createResizeHandle());
 
   const openButton = iconButton(
     "mv-sidebar-open-button",
@@ -409,8 +455,23 @@ export function initSidebar(): void {
       if (typeof stored?.showHidden === "boolean") {
         prefs.showHidden = stored.showHidden;
       }
+      if (typeof stored?.filesOpen === "boolean") {
+        prefs.filesOpen = stored.filesOpen;
+      }
+      if (typeof stored?.contentsOpen === "boolean") {
+        prefs.contentsOpen = stored.contentsOpen;
+      }
       applyPrefs();
       updateHiddenButton();
+      // Restore the sections as they were left, without animating it
+      sidebar.classList.add("mv-sidebar-restoring");
+      filesSection.setOpen(prefs.filesOpen);
+      tocSection.setOpen(prefs.contentsOpen);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          sidebar.classList.remove("mv-sidebar-restoring");
+        });
+      });
     })
     .catch(() => {});
 

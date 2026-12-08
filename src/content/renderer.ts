@@ -20,6 +20,13 @@ const md = new MarkdownIt({
   },
 });
 
+// Wrap tables so a wide one can be centred on the text column and scroll on
+// its own, rather than run off the right of the page
+md.renderer.rules.table_open = (tokens, idx, options, _env, self) =>
+  `<div class="mv-table">${self.renderToken(tokens, idx, options)}`;
+md.renderer.rules.table_close = (tokens, idx, options, _env, self) =>
+  `${self.renderToken(tokens, idx, options)}</div>\n`;
+
 /** GitHub-style heading anchor: "The Dashboards API" -> "the-dashboards-api" */
 function slugify(text: string): string {
   return text

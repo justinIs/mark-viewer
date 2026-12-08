@@ -175,12 +175,26 @@ body {
 }
 
 /* Tables */
+/*
+ * A table fills the text column, or grows wider when its content can't wrap
+ * to fit (long code, say), centred on the column. It never grows past the
+ * window, beside the sidebar; wider than that, it scrolls on its own.
+ */
+.markdown-body .mv-table {
+  position: relative;
+  left: 50%;
+  width: fit-content;
+  min-width: 100%;
+  max-width: calc(100vw - var(--mv-sidebar-offset, 0px) - 64px);
+  margin-bottom: 16px;
+  overflow-x: auto;
+  transform: translateX(-50%);
+}
+
 .markdown-body table {
   border-collapse: collapse;
   border-spacing: 0;
   width: 100%;
-  margin-bottom: 16px;
-  overflow: auto;
 }
 
 .markdown-body table th,

@@ -20,7 +20,9 @@
 }
 
 body.mv-sidebar-open {
-  padding-left: var(--mv-sidebar-width);
+  /* The width the sidebar takes from the page, for content sized to fit */
+  --mv-sidebar-offset: var(--mv-sidebar-width);
+  padding-left: var(--mv-sidebar-offset);
 }
 
 body.mv-resizing {
@@ -68,20 +70,26 @@ body.mv-sidebar-open .mv-sidebar {
   border-bottom: 1px solid var(--md-border);
 }
 
+/* The page being viewed */
 .mv-sidebar-title {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-weight: 600;
   font-size: 14px;
   color: var(--md-text);
-  text-decoration: none;
 }
 
-.mv-sidebar-title:hover {
-  text-decoration: underline;
+.mv-sidebar-title > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mv-sidebar-title .mv-icon-file {
+  color: var(--mv-muted);
 }
 
 .mv-sidebar-button,
@@ -154,11 +162,208 @@ body.mv-resizing .mv-sidebar-resize {
   opacity: 0.4;
 }
 
-/* Tree */
-.mv-tree {
+/*
+ * Accordion: open sections grow equally to share the sidebar's height, each
+ * capped at its content's height so short sections leave the rest to others
+ */
+.mv-accordion {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.mv-section {
+  --mv-section-header: 34px;
+  display: flex;
+  flex: 0 1 0;
+  flex-direction: column;
+  min-height: var(--mv-section-header);
+  /* --mv-section-content is measured by script */
+  max-height: calc(var(--mv-section-header) + var(--mv-section-content));
+  border-bottom: 1px solid var(--md-border);
+  transition: flex-grow 0.2s ease;
+}
+
+.mv-section[hidden] {
+  display: none;
+}
+
+.mv-section.mv-section-open {
+  flex-grow: 1;
+}
+
+.mv-section-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: var(--mv-section-header);
+  padding: 0 8px 0 10px;
+  font-weight: 600;
+  color: var(--md-text);
+  cursor: pointer;
+}
+
+.mv-section-header:hover {
+  background: var(--mv-row-hover);
+}
+
+.mv-section-header > .mv-icon {
+  color: var(--mv-muted);
+}
+
+.mv-section-toggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  color: var(--mv-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.mv-section-toggle:focus-visible {
+  outline: 2px solid var(--md-link);
+}
+
+.mv-section-toggle .mv-icon-chevron {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.1s ease;
+}
+
+.mv-section-open > .mv-section-header .mv-icon-chevron {
+  transform: rotate(90deg);
+}
+
+/* Takes only the width it needs, so the rest of the row still toggles */
+.mv-section-title {
+  min-width: 0;
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.mv-section-title {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.mv-section-title:hover {
+  text-decoration: underline;
+}
+
+.mv-section-header .mv-sidebar-button {
+  width: 24px;
+  height: 24px;
+}
+
+.mv-section-header .mv-sidebar-button:hover:not(:disabled),
+.mv-section-header .mv-sidebar-button:focus-visible {
+  background: var(--md-border);
+}
+
+.mv-section-count {
+  min-width: 18px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--mv-muted);
+  text-align: center;
+  background: var(--mv-row-hover);
+  border-radius: 9px;
+}
+
+.mv-section-count:empty {
+  display: none;
+}
+
+.mv-section-body {
   position: relative;
   flex: 1;
+  min-height: 0;
   overflow: auto;
+  /* Stay visible while a closing section shrinks */
+  visibility: hidden;
+  transition: visibility 0s 0.2s;
+}
+
+.mv-section-open > .mv-section-body {
+  visibility: visible;
+  transition: none;
+}
+
+.mv-section:last-child {
+  border-bottom: 0;
+}
+
+/* Nothing to show on this page: kept in place so the layout doesn't jump */
+.mv-section-disabled > .mv-section-header {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.mv-section-disabled > .mv-section-header:hover {
+  background: transparent;
+}
+
+.mv-section-toggle:disabled {
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mv-section,
+  .mv-section-body {
+    transition: none;
+  }
+}
+
+/* Sections restored to their saved state on load appear without animating */
+.mv-sidebar-restoring .mv-section,
+.mv-sidebar-restoring .mv-section-body,
+.mv-sidebar-restoring .mv-icon-chevron {
+  transition: none;
+}
+
+/* Table of contents */
+.mv-toc-list {
+  margin: 0;
+  padding: 4px 0 24px;
+  list-style: none;
+}
+
+.mv-toc-link {
+  display: block;
+  margin: 0 6px;
+  padding: 4px 8px 4px calc(var(--depth, 0) * 14px + 26px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--md-text);
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.mv-toc-link:hover {
+  background: var(--mv-row-hover);
+}
+
+.mv-toc-link[aria-current] {
+  color: var(--mv-row-current-text);
+  font-weight: 600;
+  background: var(--mv-row-current);
+}
+
+/* Tree */
+.mv-tree > .mv-tree-group {
   padding: 6px 0 24px;
 }
 
@@ -387,10 +592,17 @@ button.mv-tree-twisty:hover {
   padding: 24px 32px;
 }
 
+/* The README box clips what overflows it, so its tables scroll in place */
+.mv-readme .mv-table {
+  left: 0;
+  max-width: 100%;
+  transform: none;
+}
+
 @media (max-width: 720px) {
   /* Overlay the content instead of squeezing it */
   body.mv-sidebar-open {
-    padding-left: 0;
+    --mv-sidebar-offset: 0px;
   }
 
   .mv-sidebar {
